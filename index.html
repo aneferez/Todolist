@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List</title>
+   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        .display-font {
+            font-family: 'Playfair Display', serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f3f0 0%, #f9f7f4 50%, #faf8f5 100%);
+            min-height: 100vh;
+        }
+
+        .todo-card {
+            animation: slideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .todo-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+        }
+
+        .todo-card.completed {
+            opacity: 0.6;
+        }
+
+        .todo-card.completed .todo-text {
+            text-decoration: line-through;
+            color: #a39c96;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+        }
+
+        .todo-card.deleting {
+            animation: fadeOut 0.3s ease-out forwards;
+        }
+
+        .checkbox {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #d4ccc5;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .checkbox:hover {
+            border-color: #b8a99a;
+            background: #f9f7f4;
+        }
+
+        .checkbox:checked {
+            background: linear-gradient(135deg, #d4a574 0%, #c89566 100%);
+            border-color: #c89566;
+            background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 100% 100%;
+        }
+
+        input[type="text"] {
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(212, 165, 116, 0.1);
+        }
+
+        .btn-add {
+            background: linear-gradient(135deg, #d4a574 0%, #c89566 100%);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(212, 165, 116, 0.25);
+        }
+
+        .btn-add:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(212, 165, 116, 0.35);
+        }
+
+        .btn-add:active {
+            transform: translateY(0);
+        }
+
+        .btn-delete {
+            color: #a39c96;
+            transition: all 0.3s ease;
+        }
+
+        .btn-delete:hover {
+            color: #d4a574;
+            transform: rotate(90deg) scale(1.1);
+        }
+
+        .empty-state {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .stats-bg {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.5) 100%);
+            backdrop-filter: blur(10px);
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, #d4a574 0%, #c89566 100%);
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen py-8 px-4 sm:py-12">
+        <div class="max-w-2xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-8 sm:mb-12">
+                <h1 class="display-font text-4xl sm:text-5xl text-gray-900 mb-2">Today's Tasks</h1>
+                <p class="text-gray-600">Stay focused and get things done</p>
+            </div>
+
+            <!-- Main Card -->
+            <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+                <!-- Stats Bar -->
+                <div class="stats-bg px-6 sm:px-8 py-6 border-b border-gray-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <p class="text-sm text-gray-600 mb-1">Progress</p>
+                            <p class="text-2xl font-bold text-gray-900">
+                                <span id="completed-count">0</span>/<span id="total-count">0</span>
+                            </p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm text-gray-600 mb-1">Completion</p>
+                            <p class="text-2xl font-bold text-gray-900" id="completion-percent">0%</p>
+                        </div>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
+                        <div class="progress-bar h-full rounded-full" id="progress-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Input Section -->
+                <div class="px-6 sm:px-8 py-6 border-b border-gray-100">
+                    <form id="todo-form" class="flex gap-3">
+                        <input
+                            type="text"
+                            id="todo-input"
+                            placeholder="Add a new task..."
+                            class="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg text-gray-900 placeholder-gray-400"
+                            autocomplete="off"
+                        >
+                        <button
+                            type="submit"
+                            class="btn-add px-6 py-3 text-white rounded-lg font-semibold whitespace-nowrap"
+                        >
+                            Add
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Todos List -->
+                <div class="px-6 sm:px-8 py-6">
+                    <div id="todos-container">
+                        <div class="empty-state text-center py-12">
+                            <p class="text-gray-400 text-lg">No tasks yet. Create one to get started! ✨</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clear Completed Button -->
+                <div id="clear-section" class="hidden px-6 sm:px-8 py-4 border-t border-gray-100">
+                    <button
+                        id="clear-btn"
+                        class="text-sm text-gray-500 hover:text-gray-700 transition-colors"
+                    >
+                        Clear completed tasks
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('todo-form');
+        const input = document.getElementById('todo-input');
+        const container = document.getElementById('todos-container');
+        const clearSection = document.getElementById('clear-section');
+        const clearBtn = document.getElementById('clear-btn');
+
+        let todos = JSON.parse(localStorage.getItem('todos')) || [];
+
+        function saveTodos() {
+            localStorage.setItem('todos', JSON.stringify(todos));
+        }
+
+        function updateStats() {
+            const total = todos.length;
+            const completed = todos.filter(t => t.completed).length;
+            const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+            document.getElementById('total-count').textContent = total;
+            document.getElementById('completed-count').textContent = completed;
+            document.getElementById('completion-percent').textContent = percent + '%';
+            document.getElementById('progress-bar').style.width = percent + '%';
+
+            clearSection.classList.toggle('hidden', completed === 0);
+        }
+
+        function renderTodos() {
+            if (todos.length === 0) {
+                container.innerHTML = '<div class="empty-state text-center py-12"><p class="text-gray-400 text-lg">No tasks yet. Create one to get started! ✨</p></div>';
+                updateStats();
+                return;
+            }
+
+            container.innerHTML = todos.map((todo, index) => `
+                <div class="todo-card ${todo.completed ? 'completed' : ''} mb-3 p-4 bg-gray-50 rounded-lg border border-gray-100 flex items-center gap-4 group">
+                    <input
+                        type="checkbox"
+                        class="checkbox flex-shrink-0"
+                        ${todo.completed ? 'checked' : ''}
+                        onchange="toggleTodo(${index})"
+                    >
+                    <span class="todo-text flex-1 text-gray-900">${escapeHtml(todo.text)}</span>
+                    <button
+                        type="button"
+                        class="btn-delete flex-shrink-0 text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity"
+                        onclick="deleteTodo(${index})"
+                        aria-label="Delete task"
+                    >
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                        </svg>
+                    </button>
+                </div>
+            `).join('');
+
+            updateStats();
+        }
+
+        function toggleTodo(index) {
+            todos[index].completed = !todos[index].completed;
+            saveTodos();
+            renderTodos();
+        }
+
+        function deleteTodo(index) {
+            const card = document.querySelectorAll('.todo-card')[index];
+            card.classList.add('deleting');
+            setTimeout(() => {
+                todos.splice(index, 1);
+                saveTodos();
+                renderTodos();
+            }, 300);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (input.value.trim() === '') return;
+
+            todos.push({
+                id: Date.now(),
+                text: input.value.trim(),
+                completed: false
+            });
+
+            saveTodos();
+            renderTodos();
+            input.value = '';
+            input.focus();
+        });
+
+        clearBtn.addEventListener('click', () => {
+            todos = todos.filter(t => !t.completed);
+            saveTodos();
+            renderTodos();
+        });
+
+        renderTodos();
+    </script>
+</body>
+</html>
